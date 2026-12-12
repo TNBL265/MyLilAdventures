@@ -1,0 +1,37 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>My Lil Adventures</title>
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/maplibre-gl@4.7.1/dist/maplibre-gl.css">
+  <script src="https://cdn.jsdelivr.net/npm/maplibre-gl@4.7.1/dist/maplibre-gl.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/@tmcw/togeojson@5.8.1/dist/togeojson.umd.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/@turf/turf@6.5.0/turf.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/idb-keyval@6/dist/umd.js"></script>
+  <link rel="stylesheet" href="style.css">
+</head>
+
+<body>
+  <div id="app">
+    <aside id="side">
+      <h1>My Lil Adventures</h1>
+      <div id="legend"></div>
+      <div id="list"></div>
+      <div id="bar"><button class="b" id="fitAll">Fit all</button></div>
+    </aside>
+    <main id="stage">
+      <div id="map"></div>
+      <div id="profile">
+        <div class="head"><b id="pTitle"></b><span class="readout" id="pReadout"></span>
+          <button class="x" id="pClose" title="Close">×</button>
+        </div>
+        <div class="info" id="pInfo"></div>
+        <div id="pBody"></div>
+      </div>
+    </main>
+  </div>
+  <script src="app.js"></script>
+</body>
+</html>
