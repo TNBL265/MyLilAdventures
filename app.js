@@ -81,6 +81,7 @@ const map = new maplibregl.Map({
     container: 'map',
     center: [20, 25], zoom: 1.6,
     style: 'https://api.maptiler.com/maps/outdoor-v2/style.json?key=fd8hHRGKjJX5VkEbs9h2'
+    // style: 'https://tiles.openfreemap.org/styles/liberty'
 });
 map.addControl(new maplibregl.NavigationControl(), 'top-right');
 map.addControl(new maplibregl.ScaleControl(), 'bottom-right');
@@ -295,11 +296,11 @@ ${axes}
     $('pReadout').textContent = `${cum[idx[k]].toFixed(2)} km · ${Math.round(p[2])} m`;
 
     if (!cursorDot) {
-        const dotEl = document.createElement('div');
-        dotEl.style.cssText = 'width:12px;height:12px;border-radius:50%;background:#fff;border:3px solid';
-        cursorDot = new maplibregl.Marker({ element: dotEl });
+        const imgEl = document.createElement('img');
+        imgEl.src = 'babyD.png';
+        imgEl.style.cssText = 'width:100px;height:100px;pointer-events:none;display:block';
+        cursorDot = new maplibregl.Marker({ element: imgEl, anchor: 'center' });
     }
-    cursorDot.getElement().style.borderColor = r.color;
     cursorDot.setLngLat([p[0], p[1]]).addTo(map);
     };
     svg.onpointerleave = () => {
