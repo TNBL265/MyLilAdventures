@@ -56,7 +56,7 @@ const ROUTES = {
 };
 const CAT_COLORS = { NA: '#a855f7', '50K': '#f97316', '100K': '#16a34a', '100M': '#dc2626', RIDE: '#2563eb' };
 const DEFAULT_COLOR = '#64748b';
-const PARSE_VERSION = 3;          // bump to invalidate cached parses
+const PARSE_VERSION = 1;          // bump to invalidate cached parses
 const FLAG_RE = /[\u{1F1E6}-\u{1F1FF}]{2}/u;
 
 // ---------- State ----------
@@ -179,42 +179,90 @@ function renderTrack(d) {
     const lineLayout = { 'line-join': 'round', 'line-cap': 'round' };
 
     map.addSource('s' + id, {
-    type: 'geojson', tolerance: 0.6,
-    data: { type: 'FeatureCollection', features: d.features.map(f => ({ ...f, properties: { id, name: d.name } })) }
+        type: 'geojson', tolerance: 0.6,
+        data: { type: 'FeatureCollection', features: d.features.map(f => ({ ...f, properties: { id, name: d.name } })) }
     });
+
+    // White casing underneath
     map.addLayer({
-    id: 'c' + id, type: 'line', source: 's' + id, layout: lineLayout,
-    paint: { 'line-color': '#fff', 'line-width': ['interpolate', ['linear'], ['zoom'], 2, 3, 14, 8], 'line-opacity': .8 }
+        id: 'c' + id, type: 'line', source: 's' + id, layout: lineLayout,
+        paint: { 'line-color': '#fff', 'line-width': ['interpolate', ['linear'], ['zoom'], 2, 3, 14, 8], 'line-opacity': .8 }
     });
+
+    // Colored line
     map.addLayer({
-    id: 'l' + id, type: 'line', source: 's' + id, layout: lineLayout,
-    paint: { 'line-color': color, 'line-width': ['interpolate', ['linear'], ['zoom'], 2, 1.5, 14, 4.5] }
+        id: 'l' + id, type: 'line', source: 's' + id, layout: lineLayout,
+        paint: { 'line-color': color, 'line-width': ['interpolate', ['linear'], ['zoom'], 2, 1.5, 14, 4.5] }
+    });
+
+    // Invisible wide hit-area layer so thin lines are easy to click/tap
+    map.addLayer({
+        id: 'h' + id, type: 'line', source: 's' + id, layout: lineLayout,
+        paint: { 'line-color': '#000', 'line-opacity': 0, 'line-width': 16 }
     });
 
     const start = d.segments[0][0];
     const el = document.createElement('div');
     el.style.cssText = `width:16px;height:16px;border-radius:50%;background:${color};
 border:3px solid #fff;box-shadow:0 0 4px rgba(0,0,0,.5);cursor:pointer`;
-    el.addEventListener('click', ev => { ev.stopPropagation(); showProfile(route); });
+    el.addEventListener('click', ev => { ev.stopPropagation(); selectRoute(route); });
     const marker = new maplibregl.Marker({ element: el }).setLngLat([start[0], start[1]]).addTo(map);
 
     const route = {
-    id, color, marker, visible: true,
-    name: d.name, cat: d.cat, country: d.country, year: d.year,
-    bbox: d.bbox, stats: d.stats, coords: d.segments.flat()
+        id, color, marker, visible: true,
+        name: d.name, cat: d.cat, country: d.country, year: d.year,
+        bbox: d.bbox, stats: d.stats, coords: d.segments.flat()
     };
     routes.push(route);
+
+    // Click anywhere on the route
+    map.on('click', 'h' + id, e => {
+        if (!route.visible) return;
+        e.originalEvent.cancelBubble = true; // avoid triggering other handlers
+        selectRoute(route);
+    });
+    map.on('mouseenter', 'h' + id, () => { if (route.visible) map.getCanvas().style.cursor = 'pointer'; });
+    map.on('mouseleave', 'h' + id, () => { map.getCanvas().style.cursor = ''; });
+}
+
+function selectRoute(route) {
+    showProfile(route);
+    zoomToRoute(route);
+}
+
+function zoomToRoute(route) {
+    const b = route.bbox; // assumed [minLng, minLat, maxLng, maxLat]
+    if (!b) return;
+    map.fitBounds([[b[0], b[1]], [b[2], b[3]]], {
+        padding: { top: 60, bottom: 260, left: 60, right: 60 }, // leave room for the profile panel
+        maxZoom: 15,
+        duration: 800
+    });
+}
+
+function setProgress(done, total) {
+    const el = document.getElementById('progress');
+    el.textContent = done < total ? `Loading routes ${done}/${total}…` : '';
+    el.hidden = done >= total;
 }
 
 async function loadRoutes() {
-    const tracks = await Promise.all(
-    Object.entries(ROUTES).map(([url, label]) => fetchTrack(url, label).catch(() => null))
-    );
-    const urls = Object.keys(ROUTES);
-    tracks.forEach((d, i) => {
-    if (!d) return console.warn('No tracks loaded from', urls[i]);
-    try { renderTrack(d); } catch (e) { console.error('Failed to render', urls[i], e); }
-    });
+    const entries = Object.entries(ROUTES);
+    let done = 0;
+    setProgress(0, entries.length);
+
+    await Promise.all(entries.map(async ([url, label]) => {
+        try {
+            const d = await fetchTrack(url, label);
+            if (d) renderTrack(d);
+            else console.warn('No tracks loaded from', url);
+        } catch (e) {
+            console.error('Failed', url, e);
+        } finally {
+            setProgress(++done, entries.length);
+        }
+    }));
+
     renderList();
     fit(routes.map(r => r.bbox));
 }
@@ -298,7 +346,7 @@ ${axes}
     if (!cursorDot) {
         const imgEl = document.createElement('img');
         imgEl.src = 'babyD.png';
-        imgEl.style.cssText = 'width:100px;height:100px;pointer-events:none;display:block';
+        imgEl.style.cssText = 'width:clamp(40px, 8vw, 100px);height:auto;pointer-events:none;display:block';
         cursorDot = new maplibregl.Marker({ element: imgEl, anchor: 'center' });
     }
     cursorDot.setLngLat([p[0], p[1]]).addTo(map);
@@ -366,9 +414,10 @@ function renderList() {
     const el = $('list');
     el.replaceChildren(countryChips());
 
+    const byDateDesc = (a, b) => (b.stats?.date || '').localeCompare(a.stats?.date || '');
     const shown = routes.filter(matches);
     [...new Set(shown.map(r => r.year))].sort().reverse().forEach(year => {
-    const items = shown.filter(r => r.year === year);
+    const items = shown.filter(r => r.year === year).sort(byDateDesc);
     const group = document.createElement('details');
     group.open = !closedYears.has(year);
     group.ontoggle = () => group.open ? closedYears.delete(year) : closedYears.add(year);
