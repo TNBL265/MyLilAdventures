@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<gpx version="1.1" creator="manual" xmlns="http://www.topografix.com/GPX/1/1">
+  <trk>
+    <name>Mount Agung, Manual, Indonesia</name>
+    <trkseg>
+      <trkpt lat="-8.340000" lon="115.500000">
+        <ele>3031</ele>
+        <time>2023-06-11T00:00:00Z</time>
+      </trkpt>
+      <trkpt lat="-8.340000" lon="115.500000">
+        <ele>3031</ele>
+        <time>2023-06-11T00:00:00Z</time>
+      </trkpt>
+    </trkseg>
+  </trk>
+</gpx>

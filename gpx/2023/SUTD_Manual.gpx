@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<gpx version="1.1" creator="manual" xmlns="http://www.topografix.com/GPX/1/1">
+  <trk>
+    <name>SUTD, Manual, Vietnam</name>
+    <trkseg>
+      <trkpt lat="32.256500" lon="77.703833">
+        <ele>6056</ele>
+        <time>2023-08-24T00:00:00Z</time>
+      </trkpt>
+      <trkpt lat="32.256500" lon="77.703833">
+        <ele>6056</ele>
+        <time>2023-09-13T00:00:00Z</time>
+      </trkpt>
+    </trkseg>
+  </trk>
+</gpx>

@@ -28,13 +28,13 @@ const ROUTES = {
     'gpx/2025/Trans_Jasper_Ruil.gpx': 'Trans Jasper Ruil, NA, Malaysia 🇲🇾',
     'gpx/2025/Trans_Payung.gpx': 'Trans Payung, NA, Malaysia 🇲🇾',
     'gpx/2025/VMM_100K.gpx': 'Vietnam Mountain Marathon, 100K, Vietnam 🇻🇳',
-    'gpx/2025/West_Lake.gpx': 'Hồ Tây, NA, Vietnam 🇻🇳',
     'gpx/2025/Cát_Cát_Village.gpx': 'Bản Cát Cát, NA, Vietnam 🇻🇳',
     'gpx/2025/Cô_Tiên_Mountain.gpx': 'Núi Cô Tiên, NA, Vietnam 🇻🇳',
     'gpx/2025/Nha_Trang.gpx': 'Nha Trang, NA, Vietnam 🇻🇳',
     'gpx/2025/VTM_70K.gpx': 'Vietnam Trail Marathon, 100K, Vietnam 🇻🇳',
 
     // 2024
+    'gpx/2024/Hanoi_Lakes.gpx': 'Hà Nội, NA, Vietnam 🇻🇳',
     'gpx/2024/Broder_50K.gpx': 'Bromo Desert Race, 50K, Indonesia 🇮🇩',
     'gpx/2024/Bukit_Tiz.gpx': 'Bukit Tiz, NA, Malaysia 🇲🇾',
     'gpx/2024/Gunung_Angsi.gpx': 'Gunung Angsi, NA, Malaysia 🇲🇾',
@@ -46,6 +46,7 @@ const ROUTES = {
     'gpx/2024/Cape_Peninsula.gpx': 'Cape Peninsula, RIDE, South Africa 🇿🇦',
     'gpx/2024/CapeTown_Zone0_UpCycles.gpx': 'Cape Town, RIDE, South Africa 🇿🇦',
     'gpx/2024/HATTA_MTB.gpx': 'Hatta, RIDE, UAE 🇦🇪',
+    'gpx/2024/Grouse_Grind_Manual.gpx': 'Grouse Grind, MANUAL, Canada 🇨🇦',
 
     // 2023
     'gpx/2023/Huế_Imperial_City.gpx': 'Cố Đô Huế, NA, Vietnam 🇻🇳',
@@ -53,10 +54,30 @@ const ROUTES = {
     'gpx/2023/Stanford_Dish.gpx': 'Stanford Dish, NA, USA 🇺🇸',
     'gpx/2023/Vivid_Sydney.gpx': 'Vivid Sydney, NA, Australia 🇦🇺',
     'gpx/2023/GGBridge_CyclingGeng.gpx': 'Golden Gate Bridge, RIDE, USA 🇺🇸',
+    'gpx/2023/SUTD_Manual.gpx': '🏔 SUTD, MANUAL, India 🇮🇳',
+    'gpx/2023/GOW_Manual.gpx': 'Great Ocean Walk, MANUAL, Australia 🇦🇺',
+    'gpx/2023/Putaleng_Manual.gpx': '🏔 Putaleng, MANUAL, Vietnam 🇻🇳',
+    'gpx/2023/Kosciuszko_Manual.gpx': '🏔 Kosciuszko, MANUAL, Australia 🇦🇺',
+    'gpx/2023/Thorsborne_Trail_Manual.gpx': 'Thorsborne Trail, MANUAL, Australia 🇦🇺',
+    'gpx/2023/C2C_Manual.gpx': 'Cape to Cape Track, MANUAL, Australia 🇦🇺',
+    'gpx/2023/Overland_Track_Manual.gpx': 'Overland Track, MANUAL, Australia 🇦🇺',
+    'gpx/2023/Six_Foot_Track_Manual.gpx': 'Six Foot Track, MANUAL, Australia 🇦🇺',
+    'gpx/2023/Wild_South_Coast_Way_Manual.gpx': 'Wild South Coast Way, MANUAL, Australia 🇦🇺',
+    'gpx/2023/Tabletop_Track_Manual.gpx': 'Tabletop Track, MANUAL, Australia 🇦🇺',
+    'gpx/2023/CrystalCrag_Manual.gpx': '🏔 Crystal Crag, MANUAL, USA 🇺🇸',
+    'gpx/2023/BearCreekSpire_Manual.gpx': '🏔 Bear Creek Spire, MANUAL, USA 🇺🇸',
+    'gpx/2023/MountWhitney_Manual.gpx': '🏔 Mount Whitney, MANUAL, USA 🇺🇸',
+    'gpx/2023/ElCapitan_Manual.gpx': '🏔 El Capitan, MANUAL, USA 🇺🇸',
+    'gpx/2023/MaunaKea_Manual.gpx': '🏔 Mauna Kea, MANUAL, USA 🇺🇸',
+    'gpx/2023/Agung.gpx': '🏔 Mount Agung, MANUAL, Indonesia 🇮🇩',
+
+    // 2022
+    'gpx/2022/Fansipan_Manual.gpx': '🏔 Fansipan, MANUAL, Vietnam 🇻🇳',
+    'gpx/2022/Ophir_Manual.gpx': '🏔 Ophir, MANUAL, Malaysia 🇲🇾'
 };
-const CAT_COLORS = { NA: '#a855f7', '50K': '#f97316', '100K': '#16a34a', '100M': '#dc2626', RIDE: '#2563eb' };
+const CAT_COLORS = { NA: '#a855f7', '50K': '#f97316', '100K': '#16a34a', '100M': '#dc2626', RIDE: '#2563eb', MANUAL: '#64748b' };
 const DEFAULT_COLOR = '#64748b';
-const PARSE_VERSION = 1;          // bump to invalidate cached parses
+const PARSE_VERSION = 2;          // bump to invalidate cached parses
 const FLAG_RE = /[\u{1F1E6}-\u{1F1FF}]{2}/u;
 
 // ---------- State ----------
@@ -122,6 +143,7 @@ function parseGpx(text, url, label) {
     if (!lines.length) return null;
 
     const info = parseInfo(label || lines[0].properties.name || url.replace(/\.gpx$/i, ''));
+    const isManual = info.cat === 'MANUAL';
     const year = (url.match(/\/(\d{4})\//) || [])[1] || 'Other';
     const segments = lines.flatMap(f => f.geometry.type === 'LineString' ? [f.geometry.coordinates] : f.geometry.coordinates);
 
@@ -142,7 +164,11 @@ function parseGpx(text, url, label) {
         gain: segments.reduce((s, c) => s + elevationGain(c), 0),
         max: eles.length ? extent(eles)[1] : null,
         date: times.length ? new Date(t0).toISOString().slice(0, 10) : '',
-        elapsed: times.length > 1 ? (t1 - t0) / 1000 : null
+        elapsed: !isManual && times.length > 1 ? (t1 - t0) / 1000 : null,
+        days: isManual && times.length > 1
+            ? Math.ceil((t1 - t0) / 86400000) + 1
+            : null,
+        note: isManual ? 'No Strava record' : ''       
     }
     };
 }
@@ -206,8 +232,29 @@ function renderTrack(d) {
     el.style.cssText = `width:16px;height:16px;border-radius:50%;background:${color};
 border:3px solid #fff;box-shadow:0 0 4px rgba(0,0,0,.5);cursor:pointer`;
     el.addEventListener('click', ev => { ev.stopPropagation(); selectRoute(route); });
-    const marker = new maplibregl.Marker({ element: el }).setLngLat([start[0], start[1]]).addTo(map);
 
+    function makeEmojiMarker(emoji, size = 32, onClick) {
+        const el = document.createElement('div');
+        el.textContent = emoji;
+        el.style.fontSize = `${size}px`;
+        el.style.lineHeight = '1';
+        el.style.cursor = 'pointer';
+        el.style.userSelect = 'none';
+        el.style.filter = 'drop-shadow(0 2px 3px rgba(0,0,0,.4))';
+        if (onClick) {
+            el.addEventListener('click', (e) => {
+                e.stopPropagation();
+                onClick(e);
+            });
+        }
+        return el;
+    }
+
+    const marker = new maplibregl.Marker({
+        element: makeEmojiMarker('📍', 32, () => selectRoute(route)),
+        anchor: 'bottom',
+    }).setLngLat([start[0], start[1]]).addTo(map);
+    
     const route = {
         id, color, marker, visible: true,
         name: d.name, cat: d.cat, country: d.country, year: d.year,
@@ -284,10 +331,12 @@ function showProfile(r) {
     $('pReadout').textContent = '';
     $('pInfo').innerHTML = [
     s.date && item('Date', esc(s.date)),
-    item('Distance', `${s.km.toFixed(2)} km`),
-    item('Elevation gain', `${Math.round(s.gain)} m`),
+    s.km != 0 && item('Distance', `${s.km.toFixed(2)} km`),
+    s.gain != 0 && item('Elevation gain', `${Math.round(s.gain)} m`),
     s.max != null && item('Max elevation', `${Math.round(s.max)} m`),
-    s.elapsed != null && item('Elapsed time', fmtDur(s.elapsed))
+    s.elapsed != null && item('Elapsed time', fmtDur(s.elapsed)),
+    s.days != null && item('Duration', `${s.days} day${s.days > 1 ? 's' : ''}`),
+    s.note && `<span><i>${esc(s.note)}</i></span>`
     ].filter(Boolean).join('');
 
     const body = $('pBody');

@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<gpx version="1.1" creator="manual" xmlns="http://www.topografix.com/GPX/1/1">
+  <trk>
+    <name>Fansipan, Manual, Vietnam</name>
+    <trkseg>
+      <trkpt lat="22.3033" lon="103.7750">
+        <ele>3143</ele>
+        <time>2022-12-20T00:00:00Z</time>
+      </trkpt>
+      <trkpt lat="22.3033" lon="103.7750">
+        <ele>3143</ele>
+        <time>2022-12-21T00:00:00Z</time>
+      </trkpt>
+    </trkseg>
+  </trk>
+</gpx>
