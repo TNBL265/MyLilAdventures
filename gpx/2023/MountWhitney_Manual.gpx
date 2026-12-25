@@ -3,11 +3,11 @@
   <trk>
     <name>Mount Whitney, Manual, USA</name>
     <trkseg>
-      <trkpt lat="36.578611" lon="-118.291944">
+      <trkpt lat="36.578563" lon="-118.292072">
         <ele>4421</ele>
         <time>2023-08-13T00:00:00Z</time>
       </trkpt>
-      <trkpt lat="36.578611" lon="-118.291944">
+      <trkpt lat="36.578563" lon="-118.292072">
         <ele>4421</ele>
         <time>2023-08-15T00:00:00Z</time>
       </trkpt>

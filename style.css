@@ -28,13 +28,20 @@ body {
 
 #app {
     display: flex;
-    height: 100%;
+    height: 100vh;
+    height: 100dvh;
+    overflow: hidden;
 }
 
 #side {
-    width: 300px;
     display: flex;
     flex-direction: column;
+    flex: none;
+    box-sizing: border-box;
+    width: clamp(220px, 30vw, 320px);
+    min-height: 0;
+    padding-left: env(safe-area-inset-left);
+    padding-bottom: env(safe-area-inset-bottom);
     background: var(--bg);
     border-right: 1px solid var(--line);
     z-index: 2;
@@ -48,7 +55,9 @@ body {
 
 #list {
     flex: 1;
+    min-height: 0;
     overflow-y: auto;
+    overscroll-behavior: contain;
     padding: 0 8px 8px;
 }
 
@@ -60,12 +69,16 @@ body {
 
 #stage {
     position: relative;
+    display: flex;
+    flex-direction: column;
     flex: 1;
+    min-width: 0;
+    min-height: 0;
 }
 
 #map {
-    position: absolute;
-    inset: 0;
+    flex: 1;
+    min-height: 0;
 }
 
 .sw {
@@ -79,8 +92,7 @@ body {
 .chips {
     display: flex;
     flex-wrap: wrap;
-    gap: 4px;
-    padding: 6px 8px;
+    gap: 6px;
 }
 
 .chip {
@@ -113,7 +125,7 @@ summary {
     cursor: pointer;
 }
 
-summary span {
+summary .count {
     font-weight: 400;
     opacity: .6;
 }
@@ -132,12 +144,8 @@ summary span {
 }
 
 .nm {
-    flex: 1;
     min-width: 0;
-    overflow: hidden;
-    text-overflow: ellipsis;
-    white-space: nowrap;
-    cursor: pointer;
+    overflow-wrap: anywhere;
 }
 
 .sub {
@@ -164,15 +172,23 @@ button.b {
     font-size: 16px;
 }
 
+/* ---------- Profile panel ---------- */
 #profile {
-    position: absolute;
-    left: 0;
-    right: 0;
-    bottom: 0;
     display: none;
-    z-index: 5;
+    flex: none;
+    max-height: 45%;
+    overflow: auto;
     background: var(--bg);
     border-top: 1px solid var(--line);
+    padding: 0 env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);
+}
+
+#app.profile-open #profile {
+    display: block;
+}
+
+#app.profile-open #side {
+    display: none;
 }
 
 #profile .head {
@@ -183,6 +199,11 @@ button.b {
     font-size: 13px;
 }
 
+#profile #pTitle {
+    min-width: 0;
+    overflow-wrap: anywhere;
+}
+
 #profile .readout {
     flex: 1;
     color: var(--muted);
@@ -190,37 +211,128 @@ button.b {
 }
 
 #profile .info {
+    display: flex;
+    flex-wrap: wrap;
+    column-gap: 18px;
     padding: 0 12px 2px;
     font-size: 12px;
     color: var(--muted);
-}
-
-#profile .info span {
-    margin-right: 18px;
 }
 
 #profile .info b {
     color: var(--fg);
 }
 
+/* ---------- Elevation chart ---------- */
 #profile svg {
     display: block;
     font-size: 11px;
     fill: var(--muted);
-    touch-action: none;
+    touch-action: pan-y;
+    /* swipe sideways to scrub, up/down to scroll */
 }
 
-@media (max-width:700px) {
+.chart {
+    display: block;
+    touch-action: pan-y;
+}
+
+.chart .axes line {
+    stroke: var(--line);
+}
+
+.chart .area {
+    fill-opacity: .25;
+}
+
+.chart .line {
+    fill: none;
+    stroke-width: 2;
+}
+
+.chart .cursor {
+    stroke: var(--fg);
+    display: none;
+}
+
+.chart .cursor.show {
+    display: inline;
+}
+
+.cursor-marker {
+    display: block;
+    width: clamp(40px, 8vw, 100px);
+    height: auto;
+    pointer-events: none;
+}
+
+/* Portrait phone: map on top, list below */
+@media (max-width: 700px) and (orientation: portrait) {
     #app {
-        flex-direction: column-reverse;
+        flex-direction: column;
+    }
+
+    #stage {
+        order: -1;
     }
 
     #side {
         width: 100%;
-        height: 38%;
-        border-right: 0;
-        border-top: 1px solid var(--line);
+        height: 42%;
+        padding-right: env(safe-area-inset-right);
     }
+
+    #side h1 {
+        margin: 8px;
+        font-size: 18px;
+    }
+
+    .chips {
+        flex-wrap: nowrap;
+        overflow-x: auto;
+    }
+
+    .chips>* {
+        flex: none;
+    }
+}
+
+/* Touch screens: bigger tap targets */
+@media (pointer: coarse) {
+
+    summary,
+    .row {
+        min-height: 44px;
+        box-sizing: border-box;
+    }
+
+    .row input {
+        width: 22px;
+        height: 22px;
+    }
+
+    .chips button,
+    #bar button,
+    #pClose {
+        min-width: 44px;
+        min-height: 44px;
+    }
+
+    .emoji-marker {
+        display: flex;
+        align-items: flex-end;
+        justify-content: center;
+        min-width: 44px;
+        min-height: 44px;
+    }
+}
+
+.emoji-marker {
+    font-size: 32px;
+    line-height: 1;
+    cursor: pointer;
+    user-select: none;
+    filter: drop-shadow(0 2px 3px rgba(0, 0, 0, .4));
 }
 
 .progress {

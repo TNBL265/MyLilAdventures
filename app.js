@@ -201,60 +201,37 @@ async function fetchTrack(url, label) {
 // ---------- Rendering routes ----------
 function renderTrack(d) {
     const id = routes.length;
+    const source = 's' + id;
     const color = CAT_COLORS[d.cat] ?? DEFAULT_COLOR;
-    const lineLayout = { 'line-join': 'round', 'line-cap': 'round' };
 
-    map.addSource('s' + id, {
+    map.addSource(source, {
         type: 'geojson', tolerance: 0.6,
         data: { type: 'FeatureCollection', features: d.features.map(f => ({ ...f, properties: { id, name: d.name } })) }
     });
 
-    // White casing underneath
-    map.addLayer({
-        id: 'c' + id, type: 'line', source: 's' + id, layout: lineLayout,
-        paint: { 'line-color': '#fff', 'line-width': ['interpolate', ['linear'], ['zoom'], 2, 3, 14, 8], 'line-opacity': .8 }
+    const addLine = (layerId, paint) => map.addLayer({
+        id: layerId, type: 'line', source,
+        layout: { 'line-join': 'round', 'line-cap': 'round' },
+        paint
+    });
+    const zoomWidth = (min, max) => ['interpolate', ['linear'], ['zoom'], 2, min, 14, max];
+
+    // White casing, colored line, then an invisible wide hit area
+    addLine('c' + id, { 'line-color': '#fff', 'line-width': zoomWidth(3, 8), 'line-opacity': .8 });
+    addLine('l' + id, { 'line-color': color, 'line-width': zoomWidth(1.5, 4.5) });
+    addLine('h' + id, { 'line-color': '#000', 'line-opacity': 0, 'line-width': 16 });
+
+    const el = cloneTpl('markerTpl');
+    el.addEventListener('click', e => {
+        e.stopPropagation();
+        selectRoute(route);
     });
 
-    // Colored line
-    map.addLayer({
-        id: 'l' + id, type: 'line', source: 's' + id, layout: lineLayout,
-        paint: { 'line-color': color, 'line-width': ['interpolate', ['linear'], ['zoom'], 2, 1.5, 14, 4.5] }
-    });
+    const [lng, lat] = d.segments[0][0];
+    const marker = new maplibregl.Marker({ element: el, anchor: 'bottom' })
+        .setLngLat([lng, lat])
+        .addTo(map);
 
-    // Invisible wide hit-area layer so thin lines are easy to click/tap
-    map.addLayer({
-        id: 'h' + id, type: 'line', source: 's' + id, layout: lineLayout,
-        paint: { 'line-color': '#000', 'line-opacity': 0, 'line-width': 16 }
-    });
-
-    const start = d.segments[0][0];
-    const el = document.createElement('div');
-    el.style.cssText = `width:16px;height:16px;border-radius:50%;background:${color};
-border:3px solid #fff;box-shadow:0 0 4px rgba(0,0,0,.5);cursor:pointer`;
-    el.addEventListener('click', ev => { ev.stopPropagation(); selectRoute(route); });
-
-    function makeEmojiMarker(emoji, size = 32, onClick) {
-        const el = document.createElement('div');
-        el.textContent = emoji;
-        el.style.fontSize = `${size}px`;
-        el.style.lineHeight = '1';
-        el.style.cursor = 'pointer';
-        el.style.userSelect = 'none';
-        el.style.filter = 'drop-shadow(0 2px 3px rgba(0,0,0,.4))';
-        if (onClick) {
-            el.addEventListener('click', (e) => {
-                e.stopPropagation();
-                onClick(e);
-            });
-        }
-        return el;
-    }
-
-    const marker = new maplibregl.Marker({
-        element: makeEmojiMarker('📍', 32, () => selectRoute(route)),
-        anchor: 'bottom',
-    }).setLngLat([start[0], start[1]]).addTo(map);
-    
     const route = {
         id, color, marker, visible: true,
         name: d.name, cat: d.cat, country: d.country, year: d.year,
@@ -315,30 +292,39 @@ async function loadRoutes() {
 }
 
 // ---------- Elevation profile ----------
-function hideProfile() {
-    profileRoute = null;
-    $('profile').style.display = 'none';
-    cursorDot?.remove();
+function svgEl(tag, attrs, text = '') {
+    const el = document.createElementNS('http://www.w3.org/2000/svg', tag);
+    for (const [k, v] of Object.entries(attrs)) el.setAttribute(k, v);
+    el.textContent = text;
+    return el;
 }
 
-function showProfile(r) {
-    profileRoute = r;
-    const s = r.stats;
-    const item = (label, val) => `<span>${label} <b>${val}</b></span>`;
+function statItem(label, value) {
+    const el = cloneTpl('statTpl');
+    el.querySelector('.label').textContent = label;
+    el.querySelector('.value').textContent = value;
+    return el;
+}
 
-    $('profile').style.display = 'block';
-    $('pTitle').textContent = r.name;
-    $('pReadout').textContent = '';
-    $('pInfo').innerHTML = [
-    s.date && item('Date', esc(s.date)),
-    s.km != 0 && item('Distance', `${s.km.toFixed(2)} km`),
-    s.gain != 0 && item('Elevation gain', `${Math.round(s.gain)} m`),
-    s.max != null && item('Max elevation', `${Math.round(s.max)} m`),
-    s.elapsed != null && item('Elapsed time', fmtDur(s.elapsed)),
-    s.days != null && item('Duration', `${s.days} day${s.days > 1 ? 's' : ''}`),
-    s.note && `<span><i>${esc(s.note)}</i></span>`
-    ].filter(Boolean).join('');
+function renderInfo(s) {
+    const items = [
+        s.date && statItem('Date', s.date),
+        s.km != 0 && statItem('Distance', `${s.km.toFixed(2)} km`),
+        s.gain != 0 && statItem('Elevation gain', `${Math.round(s.gain)} m`),
+        s.max != null && statItem('Max elevation', `${Math.round(s.max)} m`),
+        s.elapsed != null && statItem('Elapsed time', fmtDur(s.elapsed)),
+        s.days != null && statItem('Duration', `${s.days} day${s.days > 1 ? 's' : ''}`)
+    ].filter(Boolean);
 
+    if (s.note) {
+        const note = document.createElement('i');
+        note.textContent = s.note;
+        items.push(note);
+    }
+    $('pInfo').replaceChildren(...items);
+}
+
+function renderChart(r) {
     const body = $('pBody');
     const pts = r.coords.filter(p => p[2] != null);
     if (pts.length < 2) { body.textContent = 'No elevation data in this GPX.'; return; }
@@ -346,7 +332,7 @@ function showProfile(r) {
     // Cumulative distance (km), downsampled to ~600 points
     const cum = [0];
     for (let i = 1; i < pts.length; i++)
-    cum[i] = cum[i - 1] + turf.distance(pts[i - 1].slice(0, 2), pts[i].slice(0, 2), { units: 'kilometers' });
+        cum[i] = cum[i - 1] + turf.distance(pts[i - 1].slice(0, 2), pts[i].slice(0, 2), { units: 'kilometers' });
     const step = Math.max(1, Math.floor(pts.length / 600));
     const idx = [];
     for (let i = 0; i < pts.length; i += step) idx.push(i);
@@ -359,52 +345,77 @@ function showProfile(r) {
     const px = d => L + d / total * (W - L - R);
     const py = e => T + (1 - (e - lo) / span) * (H - T - B);
 
-    const line = idx.map((i, k) => `${k ? 'L' : 'M'}${px(cum[i]).toFixed(1)},${py(pts[i][2]).toFixed(1)}`).join('');
-    const area = `${line}L${px(total)},${H - B}L${px(0)},${H - B}Z`;
+    const svg = cloneTpl('chartTpl');
+    const axes = svg.querySelector('.axes');
+    const area = svg.querySelector('.area');
+    const path = svg.querySelector('.line');
+    const cursor = svg.querySelector('.cursor');
 
-    let axes = '';
+    svg.setAttribute('width', W);
+    svg.setAttribute('height', H);
+
     for (let k = 0; k <= 3; k++) {
-    const e = lo + span * k / 3, y = py(e);
-    axes += `<line x1="${L}" x2="${W - R}" y1="${y}" y2="${y}" stroke="var(--line)"/>
-            <text x="${L - 6}" y="${y + 4}" text-anchor="end">${Math.round(e)} m</text>`;
+        const e = lo + span * k / 3, y = py(e);
+        axes.append(
+            svgEl('line', { x1: L, x2: W - R, y1: y, y2: y }),
+            svgEl('text', { x: L - 6, y: y + 4, 'text-anchor': 'end' }, `${Math.round(e)} m`)
+        );
     }
     for (let k = 0; k <= 4; k++) {
-    const d = total * k / 4;
-    axes += `<text x="${px(d)}" y="${H - 6}" text-anchor="${k === 0 ? 'start' : k === 4 ? 'end' : 'middle'}">${d.toFixed(1)} km</text>`;
+        const d = total * k / 4;
+        const anchor = k === 0 ? 'start' : k === 4 ? 'end' : 'middle';
+        axes.append(svgEl('text', { x: px(d), y: H - 6, 'text-anchor': anchor }, `${d.toFixed(1)} km`));
     }
 
-    body.innerHTML = `<svg width="${W}" height="${H}">
-${axes}
-<path d="${area}" fill="${r.color}" fill-opacity=".25"/>
-<path d="${line}" fill="none" stroke="${r.color}" stroke-width="2"/>
-<line id="pCursor" y1="${T}" y2="${H - B}" stroke="var(--fg)" style="display:none"/>
-</svg>`;
+    const line = idx.map((i, k) => `${k ? 'L' : 'M'}${px(cum[i]).toFixed(1)},${py(pts[i][2]).toFixed(1)}`).join('');
+    path.setAttribute('d', line);
+    path.setAttribute('stroke', r.color);
+    area.setAttribute('d', `${line}L${px(total)},${H - B}L${px(0)},${H - B}Z`);
+    area.setAttribute('fill', r.color);
+    cursor.setAttribute('y1', T);
+    cursor.setAttribute('y2', H - B);
 
-    // Hover / touch: readout plus a moving dot on the map
-    const svg = body.firstChild, cursor = svg.querySelector('#pCursor');
-    svg.onpointermove = ev => {
-    const x = ev.clientX - svg.getBoundingClientRect().left;
-    const d = Math.min(total, Math.max(0, (x - L) / (W - L - R) * total));
-    let k = idx.findIndex(i => cum[i] >= d);
-    if (k < 0) k = idx.length - 1;
-    const p = pts[idx[k]], cx = px(cum[idx[k]]);
+    // Hover / touch: readout plus a moving marker on the map
+    svg.onpointerdown = svg.onpointermove = ev => {
+        const x = ev.clientX - svg.getBoundingClientRect().left;
+        const d = Math.min(total, Math.max(0, (x - L) / (W - L - R) * total));
+        let k = idx.findIndex(i => cum[i] >= d);
+        if (k < 0) k = idx.length - 1;
+        const p = pts[idx[k]], cx = px(cum[idx[k]]);
 
-    cursor.setAttribute('x1', cx); cursor.setAttribute('x2', cx); cursor.style.display = '';
-    $('pReadout').textContent = `${cum[idx[k]].toFixed(2)} km · ${Math.round(p[2])} m`;
+        cursor.setAttribute('x1', cx);
+        cursor.setAttribute('x2', cx);
+        cursor.classList.add('show');
+        $('pReadout').textContent = `${cum[idx[k]].toFixed(2)} km · ${Math.round(p[2])} m`;
 
-    if (!cursorDot) {
-        const imgEl = document.createElement('img');
-        imgEl.src = 'babyD.png';
-        imgEl.style.cssText = 'width:clamp(40px, 8vw, 100px);height:auto;pointer-events:none;display:block';
-        cursorDot = new maplibregl.Marker({ element: imgEl, anchor: 'center' });
-    }
-    cursorDot.setLngLat([p[0], p[1]]).addTo(map);
+        cursorDot ??= new maplibregl.Marker({ element: cloneTpl('cursorTpl'), anchor: 'center' });
+        cursorDot.setLngLat([p[0], p[1]]).addTo(map);
     };
     svg.onpointerleave = () => {
-    cursor.style.display = 'none';
-    $('pReadout').textContent = '';
-    cursorDot?.remove();
+        cursor.classList.remove('show');
+        $('pReadout').textContent = '';
+        cursorDot?.remove();
     };
+
+    body.replaceChildren(svg);
+}
+
+function showProfile(r) {
+    profileRoute = r;
+    cursorDot?.remove();
+    $('app').classList.add('profile-open');
+    $('pTitle').textContent = r.name;
+    $('pReadout').textContent = '';
+    renderInfo(r.stats);
+    renderChart(r);
+    map.resize();
+}
+
+function hideProfile() {
+    profileRoute = null;
+    cursorDot?.remove();
+    $('app').classList.remove('profile-open');
+    map.resize();
 }
 
 // ---------- Filters & sidebar ----------
@@ -434,61 +445,72 @@ function chip(label, active, onClick, swatchColor) {
     return b;
 }
 
+const cloneTpl = id => $(id).content.firstElementChild.cloneNode(true);
+
 function renderLegend() {
-    const el = $('legend');
-    el.replaceChildren();
-    const bar = document.createElement('div');
-    bar.className = 'chips';
-    for (const [cat, color] of Object.entries(CAT_COLORS))
-    bar.appendChild(chip(cat, filters.cats.has(cat), () => toggleFilter(filters.cats, cat), color));
-    el.appendChild(bar);
+    $('catChips').replaceChildren(...Object.entries(CAT_COLORS).map(([cat, color]) =>
+        chip(cat, filters.cats.has(cat), () => toggleFilter(filters.cats, cat), color)
+    ));
 }
 
-function countryChips() {
-    const bar = document.createElement('div');
-    bar.className = 'chips';
-    [...new Set(routes.map(r => r.country).filter(Boolean))].sort().forEach(c => {
-    const b = chip(flagOf(c), filters.countries.has(c), () => {
-        toggleFilter(filters.countries, c);
-        fit(routes.filter(r => r.visible).map(r => r.bbox));
-    });
-    b.title = c;
-    b.setAttribute('aria-label', c);
-    bar.appendChild(b);
-    });
-    return bar;
+function renderCountryChips() {
+    const countries = [...new Set(routes.map(r => r.country).filter(Boolean))].sort();
+    $('countryChips').replaceChildren(...countries.map(c => {
+        const b = chip(flagOf(c), filters.countries.has(c), () => {
+            toggleFilter(filters.countries, c);
+            fit(routes.filter(r => r.visible).map(r => r.bbox));
+        });
+        b.title = c;
+        b.setAttribute('aria-label', c);
+        return b;
+    }));
+}
+
+function createRow(r) {
+    const row = cloneTpl('rowTpl');
+    const input = row.querySelector('input');
+    const name = row.querySelector('.nm');
+
+    input.checked = r.visible;
+    input.onchange = e => setRouteVisible(r, e.target.checked);
+    row.querySelector('.sw').style.background = r.color;
+    row.querySelector('.title').textContent = r.name;
+    row.querySelector('.sub').textContent = r.country;
+    name.title = r.name;
+    name.onclick = () => { showProfile(r); fit([r.bbox]); };
+    return row;
+}
+
+function createYearGroup(year, items) {
+    const group = cloneTpl('yearTpl');
+    group.querySelector('.year').textContent = year;
+    group.querySelector('.count').textContent = `(${items.length})`;
+    group.open = !closedYears.has(year);
+    group.ontoggle = () => group.open ? closedYears.delete(year) : closedYears.add(year);
+    group.append(...items.map(createRow));
+    return group;
 }
 
 function renderList() {
-    const el = $('list');
-    el.replaceChildren(countryChips());
+    renderCountryChips();
 
     const byDateDesc = (a, b) => (b.stats?.date || '').localeCompare(a.stats?.date || '');
     const shown = routes.filter(matches);
-    [...new Set(shown.map(r => r.year))].sort().reverse().forEach(year => {
-    const items = shown.filter(r => r.year === year).sort(byDateDesc);
-    const group = document.createElement('details');
-    group.open = !closedYears.has(year);
-    group.ontoggle = () => group.open ? closedYears.delete(year) : closedYears.add(year);
-    group.innerHTML = `<summary>${esc(year)} <span>(${items.length})</span></summary>`;
+    const years = [...new Set(shown.map(r => r.year))].sort().reverse();
 
-    items.forEach(r => {
-        const row = document.createElement('div');
-        row.className = 'row';
-        row.innerHTML = `<input type="checkbox" ${r.visible ? 'checked' : ''}>
-    <span class="sw" style="background:${r.color}"></span>
-    <span class="nm" title="${esc(r.name)}">${esc(r.name)}<br><span class="sub">${esc(r.country)}</span></span>`;
-        row.querySelector('input').onchange = e => setRouteVisible(r, e.target.checked);
-        row.querySelector('.nm').onclick = () => { showProfile(r); fit([r.bbox]); };
-        group.appendChild(row);
-    });
-    el.appendChild(group);
-    });
+    $('years').replaceChildren(...years.map(year =>
+        createYearGroup(year, shown.filter(r => r.year === year).sort(byDateDesc))
+    ));
 }
 
 // ---------- Init ----------
 $('pClose').onclick = hideProfile;
 $('fitAll').onclick = () => fit(routes.filter(r => r.visible).map(r => r.bbox));
+$('pClose').onclick = hideProfile;
+// Redraw the chart after rotating or resizing
+window.addEventListener('resize', () => {
+    if (profileRoute) showProfile(profileRoute);
+});
 window.addEventListener('resize', () => profileRoute && showProfile(profileRoute));
 renderLegend();
 map.on('load', loadRoutes);

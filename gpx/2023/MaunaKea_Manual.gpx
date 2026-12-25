@@ -3,11 +3,11 @@
   <trk>
     <name>Mauna Kea, Manual, USA</name>
     <trkseg>
-      <trkpt lat="19.820000" lon="-155.470000">
+      <trkpt lat="19.820647" lon="-155.468149">
         <ele>4207</ele>
         <time>2023-07-28T00:00:00Z</time>
       </trkpt>
-      <trkpt lat="19.820000" lon="-155.470000">
+      <trkpt lat="19.820647" lon="-155.468149">
         <ele>4207</ele>
         <time>2023-07-28T00:00:00Z</time>
       </trkpt>

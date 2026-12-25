@@ -3,7 +3,7 @@
 
 <head>
   <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover"> 
   <title>My Lil Adventures</title>
   <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/maplibre-gl@4.7.1/dist/maplibre-gl.css">
   <script src="https://cdn.jsdelivr.net/npm/maplibre-gl@4.7.1/dist/maplibre-gl.js"></script>
@@ -24,8 +24,13 @@
   <div id="app">
     <aside id="side">
       <h1>My Lil Adventures</h1>
-      <div id="legend"></div>
-      <div id="list"></div>
+      <div id="legend">
+        <div class="chips" id="catChips"></div>
+      </div>
+      <div id="list">
+        <div class="chips" id="countryChips"></div>
+        <div id="years"></div>
+      </div>
       <div id="bar"><button class="b" id="fitAll">Fit all</button></div>
     </aside>
     <main id="stage">
@@ -39,6 +44,43 @@
       </div>
     </main>
   </div>
+
+  <template id="markerTpl">
+    <div class="emoji-marker">📍</div>
+  </template>
+
+  <template id="yearTpl">
+    <details>
+      <summary><span class="year"></span> <span class="count"></span></summary>
+    </details>
+  </template>
+
+  <template id="rowTpl">
+    <div class="row">
+      <input type="checkbox">
+      <span class="sw"></span>
+      <span class="nm"><span class="title"></span><br><span class="sub"></span></span>
+    </div>
+  </template>
+
+  <template id="statTpl">
+    <span><span class="label"></span> <b class="value"></b></span>
+  </template>
+  
+  <template id="chartTpl">
+    <svg class="chart">
+      <g class="axes"></g>
+      <path class="area"></path>
+      <path class="line"></path>
+      <line class="cursor"></line>
+    </svg>
+  </template>
+  
+  <template id="cursorTpl">
+    <img class="cursor-marker" src="babyD.png" alt="">
+  </template>
+
   <script src="app.js"></script>
 </body>
+
 </html>

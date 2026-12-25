@@ -3,11 +3,11 @@
   <trk>
     <name>Ophir, Manual, Malaysia</name>
     <trkseg>
-      <trkpt lat="2.373" lon="102.608">
+      <trkpt lat="2.373031" lon="102.607883">
         <ele>1276</ele>
         <time>2022-08-21T00:00:00Z</time>
       </trkpt>
-      <trkpt lat="2.373" lon="102.608">
+      <trkpt lat="2.373031" lon="102.607883">
         <ele>1276</ele>
         <time>2022-08-22T00:00:00Z</time>
       </trkpt>
